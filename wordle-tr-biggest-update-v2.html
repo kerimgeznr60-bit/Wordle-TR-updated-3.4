@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101216">
+<title>WORDLE TR</title>
+<style>
+:root{--bg:#101216;--panel:#191d24;--tile:#20252d;--text:#f5f6fa;--muted:#929baa;--border:#414957;--green:#48a868;--yellow:#c4a43c;--gray:#454b56;--accent:#8b7cff}
+body.light{--bg:#f3f5f8;--panel:#fff;--tile:#e8ebf0;--text:#171a21;--muted:#727b89;--border:#cbd1db;--gray:#858d99}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Arial,sans-serif;min-height:100vh;transition:background .2s,color .2s}
+button,select{font:inherit}button{cursor:pointer}
+header{height:66px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 17px;position:sticky;top:0;background:var(--bg);z-index:5}
+.logo{font-weight:950;letter-spacing:3px;font-size:22px}.logo span{color:var(--accent)}
+.header-actions{display:flex;gap:7px}
+.icon{width:38px;height:38px;border:1px solid var(--border);border-radius:11px;background:var(--panel);color:var(--text);font-size:17px}
+main{width:min(100%,510px);margin:auto;padding:18px 15px 35px}
+.top{text-align:center;margin-bottom:17px}.top h2{font-size:15px;margin:0 0 5px}.top p{font-size:12px;color:var(--muted);margin:0}
+.selector{display:flex;justify-content:center;gap:7px;margin:17px auto 20px;flex-wrap:wrap}
+.mode{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:10px;padding:9px 13px;font-weight:750;font-size:13px}
+.mode.active{background:var(--accent);border-color:var(--accent);color:white}
+.game-info{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted);margin-bottom:12px}
+#board{display:grid;gap:6px;margin:auto;width:min(100%,350px);grid-template-columns:repeat(var(--length,5),1fr)}
+.tile{aspect-ratio:1;border:2px solid var(--border);border-radius:7px;background:var(--panel);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:clamp(17px,5vw,27px);text-transform:uppercase;transition:background .2s,border .2s}
+.tile.filled{border-color:var(--muted)}
+.tile.green,.key.green{background:var(--green);border-color:var(--green);color:white}
+.tile.yellow,.key.yellow{background:var(--yellow);border-color:var(--yellow);color:white}
+.tile.gray,.key.gray{background:var(--gray);border-color:var(--gray);color:white}
+.tile.reveal{animation:reveal .42s ease}
+@keyframes reveal{0%{transform:scaleY(1)}50%{transform:scaleY(.05)}100%{transform:scaleY(1)}}
+.tile.pop{animation:pop .1s ease}@keyframes pop{50%{transform:scale(1.09)}}
+#message{height:30px;text-align:center;margin:13px 0;font-size:13px;font-weight:750}
+#keyboard{display:flex;flex-direction:column;gap:7px;width:100%;margin-top:12px}
+.keyrow{display:flex;justify-content:center;gap:4px}
+.key{flex:1;min-width:0;max-width:44px;height:52px;border:0;border-radius:6px;background:var(--tile);color:var(--text);font-weight:800;font-size:15px}
+.key.wide{max-width:68px;font-size:11px}.key:active{transform:scale(.94)}
+.footer{text-align:center;color:var(--muted);font-size:11px;margin-top:24px}
+.footer button{background:none;border:0;color:var(--muted);text-decoration:underline}
+.modal{position:fixed;inset:0;background:#000a;z-index:10;display:none;align-items:center;justify-content:center;padding:18px}
+.modal.show{display:flex}
+.modalbox{width:min(100%,370px);background:var(--panel);border:1px solid var(--border);border-radius:19px;padding:22px;max-height:85vh;overflow:auto}
+.modalbox h2{margin:0 0 15px;font-size:21px}.modalbox p{color:var(--muted);font-size:14px;line-height:1.6}
+.modal-actions{display:flex;gap:8px;margin-top:18px}
+.primary,.secondary{border:0;border-radius:10px;padding:12px;flex:1;font-weight:800}
+.primary{background:var(--accent);color:white}.secondary{background:var(--tile);color:var(--text)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;text-align:center;margin:20px 0}
+.stat{background:var(--tile);border-radius:10px;padding:12px 3px}.stat b{display:block;font-size:23px}.stat span{font-size:10px;color:var(--muted)}
+.example{display:flex;gap:5px;margin:10px 0}.example div{width:34px;height:34px;display:grid;place-items:center;border-radius:5px;background:var(--gray);color:white;font-weight:bold}
+.example .g{background:var(--green)}.example .y{background:var(--yellow)}
+.setting{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--border);gap:12px}
+.setting select{background:var(--tile);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px}
+.banner-showcase{margin:0 auto 17px;padding:15px 16px;border-radius:14px;text-align:left;position:relative;overflow:hidden;border:1px solid #ffffff24;min-height:82px;display:flex;flex-direction:column;justify-content:center;box-shadow:0 8px 22px #0002}
+.banner-showcase b{font-size:17px;letter-spacing:1.5px;position:relative;z-index:1}.banner-showcase span{font-size:11px;opacity:.85;margin-top:4px;position:relative;z-index:1}
+.banner-showcase:after{content:"";position:absolute;width:130px;height:130px;border:20px solid #ffffff18;border-radius:50%;right:-25px;top:-50px}
+.banner-classic{background:linear-gradient(115deg,#29234e,#6254b8 58%,#9385ff)}
+.banner-neon{background:linear-gradient(115deg,#071d29,#075b68 55%,#19c7a5);box-shadow:0 0 20px #19c7a533}
+.banner-gold{background:linear-gradient(115deg,#382712,#9a6a1e 55%,#d9b65b)}
+.banner-pixel{background:linear-gradient(115deg,#202b3d,#405b7a 55%,#7b9cc4)}
+.banner-options{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 4px}
+.banner-option{border:2px solid transparent;border-radius:11px;padding:0;background:var(--tile);color:var(--text);overflow:hidden;text-align:left}
+.banner-option.selected{border-color:var(--accent)}.banner-option .mini{height:48px;padding:10px 9px;font-size:11px;font-weight:900;letter-spacing:.7px;color:white}
+.banner-option small{display:block;padding:7px 9px;color:var(--muted);font-size:11px}
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:9px;font-size:13px;font-weight:800;display:none;z-index:20;white-space:nowrap}
+@media(max-width:360px){main{padding-left:9px;padding-right:9px}.key{height:45px;font-size:13px}.key.wide{font-size:9px}.mode{padding:8px 10px}}
+
+#classicGame{display:none;position:fixed;inset:0;z-index:50;background:#101923;color:#f3f7ff;font-family:system-ui,Arial;overflow:auto}
+#classicGame.open{display:flex;flex-direction:column}
+.cg-head{display:flex;align-items:center;justify-content:space-between;padding:12px 15px;background:#172431;border-bottom:1px solid #34495c;gap:10px}
+.cg-head strong{letter-spacing:1.5px;font-size:15px}.cg-head small{display:block;color:#a9bbca;font-size:11px}
+.cg-btn{border:1px solid #52697b;background:#263b4c;color:#fff;border-radius:9px;padding:9px 12px;font-weight:750}
+.cg-main{width:min(100%,900px);margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+#blockCanvas{display:block;width:100%;height:min(58vh,520px);min-height:280px;background:linear-gradient(#86c5e8,#d5e9dc 65%,#8fba77);border:2px solid #42596b;border-radius:13px;touch-action:manipulation}
+.cg-toolbar{display:flex;gap:7px;justify-content:center;flex-wrap:wrap}
+.cg-toolbar button.active{outline:2px solid #f5d76e;background:#526b42}
+.cg-help{text-align:center;color:#b8c9d6;font-size:12px;line-height:1.5}
+.cg-controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cg-pad{display:grid;grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,38px);gap:4px}
+.cg-pad button{border:1px solid #52697b;background:#263b4c;color:white;border-radius:8px;font-size:18px}
+.cg-pad button:nth-child(1){grid-column:2}.cg-pad button:nth-child(2){grid-column:1;grid-row:2}.cg-pad button:nth-child(3){grid-column:2;grid-row:2}.cg-pad button:nth-child(4){grid-column:3;grid-row:2}
+.cg-status{font-size:12px;color:#d6e2eb;text-align:right;flex:1}
+@media(min-width:700px){.cg-controls{justify-content:center}.cg-status{max-width:260px}}
+</style>
+</head>
+<body>
+<header>
+ <button class="icon" onclick="openModal('help')" aria-label="Yardım">?</button>
+ <div class="logo">WORDLE <span>TR</span></div>
+ <div class="header-actions">
+  <button class="icon" onclick="openModal('stats')" aria-label="İstatistikler">▥</button>
+  <button class="icon" onclick="openModal('settings')" aria-label="Ayarlar">⚙</button>
+  <button class="icon" onclick="toggleTheme()" aria-label="Tema">◐</button>
+ </div>
+</header>
+<main>
+ <div class="top"><h2>Kelimeyi tahmin et!</h2><p>Doğru kelimeyi 6 denemede bulabilir misin?</p></div>
+ <div id="gameBanner" class="banner-showcase banner-classic"><b>WORDLE TR</b><span>Her gün yeni bir kelime, yeni bir meydan okuma.</span></div>
+ <div class="selector" id="lengthSelector">
+  <button class="mode" data-len="3">3 Harf</button><button class="mode" data-len="4">4 Harf</button>
+  <button class="mode active" data-len="5">5 Harf</button><button class="mode" data-len="6">6 Harf</button>
+  <button class="mode" data-len="7">7 Harf</button>
+ </div>
+ <div class="selector">
+  <button class="mode active" id="dailyBtn" onclick="setMode('daily')">Günlük</button>
+  <button class="mode" id="unlimitedBtn" onclick="setMode('unlimited')">Sınırsız</button>
+ </div>
+ <div class="game-info"><span id="gameModeText">GÜNLÜK OYUN</span><span id="attemptText">0 / 6</span></div>
+ <div id="board"></div><div id="message" aria-live="polite"></div><div id="keyboard"></div>
+ <div class="footer">WORDLE TR · Kelime Oyunu<br><br>
+  <button onclick="openModal('help')">Nasıl oynanır?</button> · <button onclick="openModal('stats')">İstatistikler</button>
+ </div>
+</main>
+<div id="toast"></div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()">
+ <div class="modalbox"><h2 id="modalTitle"></h2><div id="modalContent"></div><div class="modal-actions" id="modalActions"></div></div>
+</div>
+
+<div id="classicGame" aria-label="Block Classics sandbox">
+ <div class="cg-head"><div><strong>BLOCK CLASSICS</strong><small>Retro sandbox • Wordle TR secret world</small></div><button class="cg-btn" onclick="closeClassic()">✕ Wordle TR'ye dön</button></div>
+ <div class="cg-main">
+  <canvas id="blockCanvas" width="900" height="520"></canvas>
+  <div class="cg-toolbar">
+   <button class="cg-btn active" id="modePlace" onclick="setBuildMode('place')">▣ Yerleştir</button>
+   <button class="cg-btn" id="modeBreak" onclick="setBuildMode('break')">⛏ Kır</button>
+   <button class="cg-btn active" data-block="grass" onclick="selectBlock('grass',this)">Çimen</button>
+   <button class="cg-btn" data-block="stone" onclick="selectBlock('stone',this)">Taş</button>
+   <button class="cg-btn" data-block="wood" onclick="selectBlock('wood',this)">Odun</button>
+   <button class="cg-btn" data-block="brick" onclick="selectBlock('brick',this)">Tuğla</button>
+   <button class="cg-btn" onclick="resetBlockWorld()">↻ Dünyayı yenile</button>
+  </div>
+  <div class="cg-controls">
+   <div class="cg-pad">
+    <button aria-label="Yukarı" onclick="movePlayer(0,-1)">▲</button>
+    <button aria-label="Sol" onclick="movePlayer(-1,0)">◀</button>
+    <button aria-label="Aşağı" onclick="movePlayer(0,1)">▼</button>
+    <button aria-label="Sağ" onclick="movePlayer(1,0)">▶</button>
+   </div>
+   <div class="cg-status" id="cgStatus">WASD / ok tuşlarıyla hareket et. Haritaya dokunarak blok yerleştir.</div>
+  </div>
+  <div class="cg-help">PC: WASD / ok tuşları + fare. Mobil: yön tuşları + haritaya dokun. Yerleştir/Kır modunu seç.</div>
+ </div>
+</div>
+
+<script>
+const WORDS={
+3:`ADA AĞA AĞI ALA ANA ANI ARA ARI ATA AYA BAĞ BAL BAR BAŞ BEL BEN BİR BOŞ BUL CAM CAN CEP ÇAY ÇİĞ ÇOK DAL DAR DAĞ DEM DEN DİL DİN DİŞ DÖK DÖN DÜN ELİ EVİ FAL FEN FİL GAZ GEL GEM GİZ GÖL GÜN HAL HAN HAR HAS HAT HIZ İÇİ İLK İPE İŞE İYİ KAN KAR KAŞ KAT KAZ KEL KES KIL KIR KİM KOL KOR KOY KÖK KUL KUR MAL MAN MAS MAT NAZ NEF NEM NET NİL NOT ODA OKU ONA OTO OVA ÖDE ÖLÜ ÖRT PAK PAR PAS PEK PİL RAF RAK RAY REN ROM SAÇ SAĞ SAL SAN SAR SAT SAY SEL SEN SET SIK SİL SİN SİS SON SOR SUÇ SÜT ŞAL ŞAN ŞEY ŞIK TAK TAM TAN TAŞ TAT TEK TEL TEN TER TİP TOK TON TOP TÜM TÜY ULU VAR VER YAL YAN YAŞ YAZ YEL YEM YER YIL YOL YÖN YUR YÜK YÜZ ZAR ZOR ZİL`,
+4:`ABLA AÇIK ADAM AĞIR AKIL AKIM AKIN AKŞA ALAN ALGI ALKI ALMA ALTIN? AMCA ANNE ARAP ARKA ARMA ASIL ASKI ASLA ASMA ATKI AVUÇ AYAK AYAR AYAZ AYNI AZAP BAĞI BAHÇ BAKI BAKIŞ BALIK BALON BANK BARI BARIŞ BASI BAŞI BATI BAYI BEBEK BEKİ BELL BERA BİBER BİLET BİLGİ BİLİM BİNEK BİRA BİRAZ BİTKİ BİZİ BOYA BOYU BULU BULUT BURUN CAMİ CANI CANS CEVİZ CİHAZ ÇABA ÇABU ÇAĞI ÇALI ÇAMU ÇANTA ÇARE ÇATI ÇAYI ÇEŞİ ÇEVR ÇIKI ÇİÇE ÇİLE ÇİZGİ ÇİLEK ÇİMEN ÇOCU ÇORAP DADA DAHA DALG DAMA DANI DAVA DAVU DEĞE DEMİ DENİ DERİ DERS DERT DİLE DİLİ DİRE DİŞİ DOĞA DOĞR DOLA DOLU DOST DÖRT DÖVÜ DÜĞÜ DÜNYA DÜŞÜ EKİM EKİN ELLİ ELMA EMEK ENER ESKİ ESER ETAP EVET EVİN FAAL FARK FAYD FİDA FİKİ FİLİ FİLM FİŞE FİZİ GAZE GECE GEÇE GELİ GEMİ GENÇ GENE GÖLÜ GÖNÜ GÖRÜ GÖZÜ GÜÇL GÜNE GÜNÜ GÜVE HABE HAFİ HAKİ HALİ HAVA HAYI HAZI HEDE HELE HEME HİÇİ HİLE HİSİ İADE İÇER İDEAL İFADE İKİL İKLİ İLER İLİŞ İNAN İNCİ İNCE İNSAN İPEK İŞÇİ İŞLE KABA KABU KAĞI KALA KALI KAMI KANAL KANAT KAPI KARA KARAR KARE KARI KART KASA KASE KATI KAVU KAYI KAZA KEÇİ KELE KEME KENAR KESİ KESK KİLİ KİRA KİRAZ KİTAP KOLA KOLU KONU KORK KÖPE KÖPR KÖŞE KURAL KURT KUYU KUZE LİMA LİMON LİSTE MACU MAKA MAKİ MAKU MAMA MANİ MASA MASA MASKE MAYI MELEK MERA MERK MESAJ METE MİDE MİLİ MİRA MODEL MOLA MONT MORİ NANE NARİ NASI NEFE NEHİ NİSA NOKT NOTA ODAK OĞLU OKUL OLAR OLDU OLMA ORAN ORTA OYUN ÖDEME ÖDÜL ÖĞLE ÖLÇÜ ÖNCE ÖNEM ÖRNE ÖRGÜ ÖZEL PAKET PARA PARİ PARK PASA PASTA PATİ PAZA PERİ PERDE PİLİ PİLOT PİŞİ PLAN POLİS POST RADY RAKI RAPO RENK RESİM RİTİ ROMA RÜZG SAAT SAHİ SAHİL SAHNE SAHİP SAKI SALI SALO SAMİ SANİ SARI SATI SAYI SEÇİ SEFA SEHİ SEKİ SELA SENE SERA SERİ SEVGİ SEVİ SIKI SİLA SİMİ SİNE SİNİ SİYAH SOKA SONA SONU SORU SÖZÜ SPOR SÜRE ŞAİR ŞAKA ŞANS ŞARK ŞEHİ ŞEKİ ŞEKER ŞEMS ŞİİR ŞİŞE TABİ TABU TAKI TAKI TAKİ TAMİ TANI TARİ TARL TATİ TAVA TAVU TEKİ TELE TEMİ TEME TENİ TERİ TEST TİKA TİRE TOKA TOPA TOPU TORB TÖRE TURŞ TÜRK TÜRE TÜRL UCUZ UĞUR ULAK ULUS UMUT USTA UYAR UYKU UZAK UZUN ÜÇLÜ ÜLKE ÜRÜN ÜSTÜ VAKA VAKİ VARİ VAZO VEDA VERA VERİ VİDE VİZE YAKA YAKI YALAN YANI YARA YARI YASA YATA YAZI YEDİ YEME YENİ YERİ YETİ YILAN YİRMİ YOKU YOLA YORU YÖNE YÜCE YÜRE YÜZE ZAMİ ZARF ZEHİ ZEKİ ZEMİ ZİHN ZİRA ZORL`,
+5:`ABONE ACABA AÇMAZ ADRES AĞACI AĞLIK AKICI AKŞAM ALÇAK ALGIN ALKOL ALTIN ANLAM ANKET ANONS ARABA ARACI ARAMA ARASI ARŞİV ASKER ASLAN ATAMA ATLET AYDIN AYLIK BAĞCI BAHAR BAKAN BAKIM BAKIR BALIK BALON BANKA BARDA BARIŞ BASIN BAŞKA BATIK BAYAN BAYAT BEBEK BEKAR BELGE BENEK BESİN BİBER BİLGİ BİLET BİLİM BİLİŞ BİNEK BİRAZ BİTKİ BİZİM BOĞAZ BOYUN BOZUK BULUT BURUN BÜTÜN CADDE CANLI CEVAP CEVİZ CİHAZ CİVAR ÇABUK ÇADIR ÇAĞRI ÇAKIL ÇALIŞ ÇAMUR ÇANAK ÇANTA ÇARŞI ÇATAL ÇAYIR ÇELİK ÇEŞİT ÇETİN ÇEVRE ÇINAR ÇİÇEK ÇİZGİ ÇİLEK ÇİMEN ÇİVİT ÇOCUK ÇORAP ÇÖZÜM DALGA DAMAR DAVET DAYAK DEĞER DELİK DEMİR DENİZ DERİN DEVAM DİKEN DİKİŞ DİLİM DİREK DİREN DİSKO DİVAN DOĞAL DOĞRU DOLAP DUMAN DURAK DURUM DÜĞÜN DÜZEN DÜŞÜK EKRAN EKSİK ELDEN ELMAS EMEK ESKİM ESNAF ETKİN EVREN FAYDA FİDAN FİKİR FİLİZ FİNAL FİŞEK FİZİK GALİP GARİP GECİK GEÇEN GELİN GENEL GEREK GİDEN GİDER GİZLİ GÖBEK GÖLGE GÖNÜL GÖREV GÖRÜŞ GÖZDE GÜBRE GÜÇLÜ GÜLÜŞ GÜNEY GÜVEN HABER HAFİF HAKLI HALKA HAMLE HASTA HATIR HAYAL HAZIR HEDEF HELAL HEMEN HİSAR HİSSE HİZMET İBARE İÇERİ İDEAL İFADE İKİLİ İKLİM İLERİ İLHAM İMKAN İNANÇ İNCİR İNSAN İPLİK İŞLEM KABAK KABLO KADAR KAĞIT KALEM KALAN KALIN KALIP KAMER KANAL KANAT KAPAK KARAR KARIN KARNE KARŞI KARTAL KASAP KASIM KATKI KAVGA KAVUN KAYIP KAYIT KAZAN KAZMA KEBAP KEFİR KELEK KEMAN KENAR KESİM KESİN KETEN KIRIK KIRIM KİLİT KİMSE KİRAZ KİTAP KOLAY KOMŞU KONUŞ KORKU KÖPEK KÖPRÜ KÖŞE KURAL KURAK KURUM KURUL KUTUP KUZEY LİMAN LİMON LİSTE MACUN MAHAL MAKAM MAKAS MAKET MALUM MANAV MANTIK MASAL MASKE MAYIS MEKAN MELEK MERAK MERCEK MERKEZ MESAJ METAL METİN MEVSİM MİMAR MİLLİ MİNİK MİRAS MODEL MODÜL NADİR NAKİL NARİN NASIL NEFES NESİL NİSAN NOKTA NOTER ODAK OLGUN OLMAK OLMAZ ONLAR ORMAN ORTAK OYNAK ÖDEME ÖDÜL ÖĞLEN ÖLÇEK ÖNLEM ÖRNEK ÖRGÜ ÖZGÜR PAKET PANEL PARÇA PARLA PASLI PASTA PATEN PATİK PAZAR PERDE PİLOT POKER POLİS POSTA RADAR RADYO RAKAM RAPOR RENKLİ RESİM RESMİ REYON RİTİM RÜZGAR SAHİL SAHNE SAHİP SAHRA SAHUR SAKİN SALON SAMAN SANAT SANCI SATIR SAYGI SEANS SEBEP SEÇİM SEFER SEHPA SEKİZ SELAM SEMER SENET SERİN SERİM SESLİ SEVGİ SEVİM SIFIR SİHİR SİLAH SİMGE SİNEK SİNİR SİYAH SOKAK SONRA SORUN SÖZCÜ SÖZDE SÖZLÜ SPOR STİL SUÇLU SULUK SUNUM SÜRÜM ŞAHIS ŞAİR ŞAPKA ŞEHİR ŞEKER ŞEKİL ŞERİT ŞİFRE ŞİİR ŞİRİN ŞİŞE TABAK TABAN TABLO TAHIL TAKIM TAKİP TAKMA TAMAM TANIM TARAF TARİF TARİH TARLA TATİL TAVAN TAVIR TEKNE TEKER TEMEL TEMİZ TERAS TERİM TESİS TESTİ TEYİT TİCARİ TİTRE TOKAT TOPAZ TOPLUM TORBA TÖREN TRAFİK TURŞU TUTKU TUTUM TÜNEL TÜRKÜ UĞRAŞ ULAŞIM UYGUN UYARI UYKU UZAK UZUN ÜCRET ÜLKE ÜNİTE ÜRÜN ÜSTÜN VAGON VAKİT VARİL VASIF VEFAT VERİM VERİŞ VİDEO VİRAL VİTES YABAN YAKIN YALAN YANAK YANGI YANLI YAPAY YAPIT YARAR YASAK YATAK YAYIN YAZAR YAZIM YEMEK YENİL YEREL YETKİ YILAN YILLI YİRMİ YOKSA YORUM YÖNET YUMAK YUMRU YÜZDE ZARAR ZEBRA ZEMİN ZEHİR ZEKAT ZİHİN ZORLU`,
+6:`AÇIKÇA AĞIRLIK AKILLI AKŞAMA ALANLAR ALÇALI ALIŞMA ALTILI ANLAMA ANLATI ARABAM ARALIK ARKADA ARKASI ARTİST ASKERİ ATILIM AVANTAJ AYAKTA AYRICA BAĞLAMA BAĞLAR BAHÇEM BAKLAVA BALIKÇI BALKON BARIŞÇI BAŞARI BAŞKENT BATARYA BAYRAM BEKLEN BİLGİSİ BİLİNÇ BOYAMA BOYUTU BULMACA BURADA CADDEDE CEVİZLİ CİDDEN ÇABASI ÇALIŞAN ÇALIŞMA ÇANTACI ÇEVRECİ ÇİÇEKÇİ ÇOCUKÇA ÇÖZÜMÜ DAĞLAR DALGALI DAMLALI DANIŞMA DAVRAN DEĞERLİ DENEME DENİZLİ DERSLİK DESTEK DİKKAT DİNAMİK DOKUNMA DOLUCA DOSTLUK DURGUN DÜŞÜNCE EKRANI EKONOMİ EMEKLİ ERİŞİM ETKİLİ FARKLI FAYDALI FİDANI FİKİRLİ FİZİKÇİ GELENEK GELİŞİM GÖRÜNÜM GÖSTERİ GÜNLÜK GÜVENLİ HAFIZA HAKEMİ HAREKET HAYATTA HAZİNE HEDEFLİ HESAPL HİKAYE İÇERİK İLERİDE İLGİLİ İNCELE İŞARET İŞLEME İŞLEVİ KABULÜ KADINCA KAMPÜS KARARLI KARTLAR KATILIM KAYNAK KELİME KENDİNE KESİNL KİTAPÇI KİŞİLİK KOLAYCA KOMEDİK KONUŞMA KORUMAK KURALLI KURUMU LİSANS LİSTESİ MAĞAZA MAKİNE MAKİNA MANTIKLI MARKALI MASRAF MEKANİK MERAKLI MESLEK METOTLU MİKTAR MİLYON MODELİ NEDENİ NEHİRLİ NESNEL NİTELİK NOKTALI ODAKLI OKULCU OLMADAN OYUNCU ÖĞRENCİ ÖLÇÜMÜ ÖNEMLİ ÖRNEĞİ ÖZELLİK ÖZGÜRLÜ PAKETİ PAZARCI PLANLAR PROJE RADYOSU RAPORU RENKLİSİ RESİMLİ SAĞLIK SAHİBİ SANAYİ SANİYE SAVAŞÇI SEÇENEK SEÇİLİŞ SEVGİLİ SİSTEM SORULAR SONUCU SORUNLU SÖZLÜK ŞARKICI ŞEHİRLİ ŞİFRELİ ŞİRKET ŞİŞELİ TABLOSU TAKIMI TAKVİM TANIMI TARİFLİ TASARIM TATİLDE TEMİZLE TERCİH TESTLER TİYATRO TOPLUMU TURİZM TÜRKÇE TÜRKLER UĞRAŞI ULAŞMA UYGUNU UZAKTA ÜRETİM ÜRÜNLER ÜSTÜNE VİZYONU YAKINDA YARDIMCI YARATICI YAZILIM YENİDEN YETENEK YILDIZI YÖNETİM YÜKSEK ZAMANLI ZİHİNLİ`,
+7:`AÇIKLAMA ARAŞTIRMA BİLGİSAYAR BAŞARILI BECERİLİ BİRLİKTE ÇALIŞKAN ÇALIŞMAK ÇEVİRİCİ DEĞERLİSİ DENEYİM DİKKATLİ DİNAMİK DOĞRULUK EĞİTİMLİ EKONOMİK EKRANLAR FAYDALAR FARKLILIK FİKİRLER GELENEK GELİŞMEK GELİŞMİŞ GÖRÜŞLER GÜVENLİK HAREKET HAYALLER HEDEFLER İÇERİĞİ İLETİŞİM İNTERNET İŞLEMLER KARAKTER KAZANMAK KELİMELER KİTAPLIK KONUŞMAK KORUNMAK KULLANIM MACERALAR MAKİNELER MANTIKSAL MERAKLAR MESAJLAR MÜHENDİS ÖĞRENMEK ÖĞRETİM ÖNEMLİCE ÖZELLİK ÖZGÜRLÜK PLANLAMA PROJELER RENKLİLER SAĞLAMAK SANATÇI SEÇİMLER SİSTEMLER SORUNLAR SÖZLÜĞÜ ŞAMPİYON ŞEHİRLER ŞİFRELER TASARIMI TEKNOLOJİ TEMİZLİK TOPLULUK TURNUVA TÜRKÇESİ UYGULAMA UZMANLIK YAZILIMCI YARDIMCI YARATICI YENİLİKÇİ YETENEKLİ YILDIZLAR YÖNETİCİ YÜKSEKLİK ZENGİNLİK ZORLUKLAR`
+};
+for(const n of [3,4,5,6,7])WORDS[n]=[...new Set(WORDS[n].split(/\s+/).map(x=>x.trim()).filter(w=>[...w].length===n))];
+
+const $=id=>document.getElementById(id);
+let length=5,mode="daily",answer="",guess="",attempt=0,finished=false,locked=false,colors={},guesses=[];
+const BANNERS={classic:{name:"Klasik",title:"WORDLE TR",subtitle:"Her gün yeni bir kelime, yeni bir meydan okuma.",className:"banner-classic"},neon:{name:"Neon",title:"NEON MODE",subtitle:"Kelime avı şimdi daha parlak.",className:"banner-neon"},gold:{name:"Altın Seri",title:"WORDLE ELİT",subtitle:"Serini koru, ustalığını göster.",className:"banner-gold"},pixel:{name:"Pixel",title:"PIXEL WORDS",subtitle:"Kelimelerin retro dünyası.",className:"banner-pixel"}};
+let activeBanner=localStorage.getItem("wordleBanner")||"classic";
+let stats=JSON.parse(localStorage.getItem("wordleStats")||'{"played":0,"won":0,"streak":0,"best":0,"distribution":{}}');
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate()};
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function dailyWord(){const list=WORDS[length];return list[hash(today()+"-"+length)%list.length]}
+function storageKey(){return "wordle_"+mode+"_"+length+"_"+today()}
+function normalize(s){return s.toLocaleUpperCase("tr-TR")}
+function saveStats(){localStorage.setItem("wordleStats",JSON.stringify(stats))}
+function showToast(s){const t=$("toast");t.textContent=s;t.style.display="block";clearTimeout(showToast.timer);showToast.timer=setTimeout(()=>t.style.display="none",1700)}
+function startGame(){
+ guess="";attempt=0;finished=false;locked=false;guesses=[];colors={};
+ answer=mode==="daily"?dailyWord():WORDS[length][Math.floor(Math.random()*WORDS[length].length)];
+ let old=mode==="daily"?JSON.parse(localStorage.getItem(storageKey())||"null"):null;
+ if(old){guesses=old.guesses||[];attempt=guesses.length;finished=old.finished||false;answer=old.answer||answer}
+ $("board").style.setProperty("--length",length);$("board").innerHTML="";
+ for(let r=0;r<6;r++)for(let c=0;c<length;c++){const tile=document.createElement("div");tile.className="tile";tile.id=`t-${r}-${c}`;$("board").appendChild(tile)}
+ guesses.forEach((g,i)=>revealRow(i,g,false));
+ $("attemptText").textContent=attempt+" / 6";$("gameModeText").textContent=mode==="daily"?"GÜNLÜK OYUN":"SINIRSIZ OYUN";
+ $("message").textContent=finished?(guesses.at(-1)===answer?"Tebrikler! Kelimeyi buldun!":"Kelime: "+answer):"";
+ buildKeyboard();updateSelectors();updateKeyboard();renderGuess();
+ if(finished)showEnd(false,guesses.at(-1)===answer);
+}
+function updateSelectors(){document.querySelectorAll("[data-len]").forEach(b=>b.classList.toggle("active",Number(b.dataset.len)===length));$("dailyBtn").classList.toggle("active",mode==="daily");$("unlimitedBtn").classList.toggle("active",mode==="unlimited")}
+document.querySelectorAll("[data-len]").forEach(b=>b.addEventListener("click",()=>{length=Number(b.dataset.len);startGame()}));
+const keyRows=["ERTYUIOPĞÜ","ASDFGHJKLŞİ","ZXCVBNMÖÇ"];
+function buildKeyboard(){$("keyboard").innerHTML="";keyRows.forEach((row,i)=>{const line=document.createElement("div");line.className="keyrow";if(i===2)addKeyboardKey(line,"ENTER","wide",submit);[...row].forEach(k=>addKeyboardKey(line,k,"",()=>press(k)));if(i===2)addKeyboardKey(line,"⌫","wide",backspace);$("keyboard").appendChild(line)})}
+function addKeyboardKey(parent,k,extra,fn){const b=document.createElement("button");b.className="key "+extra;b.textContent=k;b.id="key-"+k;b.onclick=fn;parent.appendChild(b)}
+function press(k){if(finished||locked||[...guess].length>=length)return;guess+=k;renderGuess()}
+function backspace(){if(finished||locked)return;guess=[...guess].slice(0,-1).join("");renderGuess()}
+function renderGuess(){for(let c=0;c<length;c++){const el=$(`t-${attempt}-${c}`);if(!el)continue;el.textContent=[...guess][c]||"";el.classList.toggle("filled",c<[...guess].length);if(c<[...guess].length){el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}}}
+document.addEventListener("keydown",e=>{if($("modal").classList.contains("show"))return;if(e.key==="Enter"){submit();return}if(e.key==="Backspace"){backspace();return}if(/^[a-zA-ZçğıöşüÇĞİÖŞÜ]$/.test(e.key))press(normalize(e.key))});
+function evaluate(g,a){const result=Array(length).fill("gray"),remaining=[...a];for(let i=0;i<length;i++)if(g[i]===a[i]){result[i]="green";remaining[i]=null}for(let i=0;i<length;i++){if(result[i]==="green")continue;const index=remaining.indexOf(g[i]);if(index!==-1){result[i]="yellow";remaining[index]=null}}return result}
+function revealRow(row,g,animate=true){const result=evaluate(g,answer);for(let c=0;c<length;c++){const el=$(`t-${row}-${c}`);if(!el)continue;el.textContent=g[c];el.classList.add(result[c]);if(animate)el.classList.add("reveal");const rank={gray:0,yellow:1,green:2};if(!colors[g[c]]||rank[result[c]]>rank[colors[g[c]]])colors[g[c]]=result[c]}}
+function updateKeyboard(){Object.entries(colors).forEach(([k,v])=>{const el=$("key-"+k);if(el)el.className="key "+v})}
+function submit(){
+ if(finished||locked)return;
+ if([...guess].length!==length){showToast(length+" harf girmelisin!");return}
+ if(!WORDS[length].includes(guess)){showToast("Bu kelime listede bulunamadı.");return}
+ locked=true;const current=guess;guesses.push(current);revealRow(attempt,current,true);updateKeyboard();attempt++;$("attemptText").textContent=attempt+" / 6";guess="";
+ if(mode==="daily")saveProgress();
+ const win=current===answer,lose=!win&&attempt>=6;
+ setTimeout(()=>{locked=false;if(win||lose){finished=true;recordResult(win);if(mode==="daily")saveProgress();showEnd(true,win)}else $("message").textContent=""},length*100+250);
+}
+function saveProgress(){if(mode==="daily")localStorage.setItem(storageKey(),JSON.stringify({answer,guesses,finished}))}
+function recordResult(win){
+ if(mode==="daily"){const resultKey="wordle_result_"+length+"_"+today();if(localStorage.getItem(resultKey))return;localStorage.setItem(resultKey,win?"win":"lose")}
+ stats.played++;if(win){stats.won++;stats.streak++;stats.best=Math.max(stats.best,stats.streak);stats.distribution[attempt]=(stats.distribution[attempt]||0)+1}else stats.streak=0;saveStats();
+}
+function showEnd(open,win){
+ $("message").textContent=win?"Tebrikler! Kelimeyi buldun!":"Kelime: "+answer;
+ if(!open)return;
+ $("modalTitle").textContent=win?"Tebrikler!":"Oyun bitti!";
+ $("modalContent").innerHTML=`<p>${win?"Doğru kelimeyi buldun!":"Doğru cevap: <b>"+answer+"</b>"}</p><div class="stats"><div class="stat"><b>${attempt}</b><span>Tahmin</span></div><div class="stat"><b>${stats.won}</b><span>Kazanma</span></div><div class="stat"><b>${stats.streak}</b><span>Seri</span></div></div><p>${mode==="daily"?"Bu uzunluktaki günlük kelime tamamlandı.":"Yeni bir kelime deneyebilirsin."}</p>`;
+ $("modalActions").innerHTML=`<button class="primary" onclick="closeModal();${mode==="unlimited"?"startGame()":""}">${mode==="unlimited"?"Yeni Oyun":"Tamam"}</button>`;$("modal").classList.add("show");
+}
+function setMode(m){mode=m;startGame()}
+function toggleTheme(){document.body.classList.toggle("light");localStorage.setItem("wordleTheme",document.body.classList.contains("light")?"light":"dark")}
+if(localStorage.getItem("wordleTheme")==="light")document.body.classList.add("light");
+function renderBanner(){
+ const banner=BANNERS[activeBanner]||BANNERS.classic;
+ const el=$("gameBanner");
+ if(!el)return;
+ el.className="banner-showcase "+banner.className;
+ el.innerHTML=`<b>${banner.title}</b><span>${banner.subtitle}</span>`;
+}
+function setBanner(id){
+ if(!BANNERS[id])return;
+ activeBanner=id;
+ localStorage.setItem("wordleBanner",id);
+ renderBanner();
+ document.querySelectorAll(".banner-option").forEach(b=>b.classList.toggle("selected",b.dataset.banner===id));
+ showToast(BANNERS[id].name+" bannerı seçildi.");
+}
+function openModal(type){
+ $("modalActions").innerHTML='<button class="primary" onclick="closeModal()">Kapat</button>';
+ if(type==="help"){$("modalTitle").textContent="Nasıl oynanır?";$("modalContent").innerHTML=`<p>Seçtiğin uzunluktaki kelimeyi 6 tahminde bulmalısın.</p><div class="example"><div class="g">K</div><div>A</div><div>L</div><div>E</div><div>M</div></div><p><b>Yeşil:</b> Harf doğru yerde.</p><div class="example"><div>K</div><div class="y">A</div><div>L</div><div>E</div><div>M</div></div><p><b>Sarı:</b> Harf kelimede var ama yeri yanlış.</p><div class="example"><div>K</div><div>A</div><div>L</div><div>E</div><div>M</div></div><p><b>Gri:</b> Harf kelimede bulunmuyor.</p><p>Günlük modda aynı gün aynı kelime oynanır. Sınırsız modda yeni kelimeler gelir.</p>`}
+ if(type==="stats"){const percent=stats.played?Math.round(stats.won/stats.played*100):0;$("modalTitle").textContent="İstatistikler";$("modalContent").innerHTML=`<div class="stats"><div class="stat"><b>${stats.played}</b><span>Oyun</span></div><div class="stat"><b>${percent}%</b><span>Kazanma</span></div><div class="stat"><b>${stats.streak}</b><span>Mevcut seri</span></div><div class="stat"><b>${stats.best}</b><span>En iyi seri</span></div></div><h3>Kaçıncı tahminde kazandın?</h3>${[1,2,3,4,5,6].map(n=>{const count=stats.distribution[n]||0,max=Math.max(1,...Object.values(stats.distribution));return `<div style="display:flex;align-items:center;gap:8px;margin:7px 0"><span>${n}</span><div style="background:var(--green);height:22px;width:${Math.max(4,count/max*100)}%;border-radius:4px;color:white;padding-left:7px;font-size:12px">${count}</div></div>`}).join("")}`}
+ if(type==="settings"){$("modalTitle").textContent="Ayarlar";$("modalContent").innerHTML=`<div class="setting"><span>Tema</span><select id="themeSelect" onchange="setTheme(this.value)"><option value="dark" ${document.body.classList.contains("light")?"":"selected"}>Koyu</option><option value="light" ${document.body.classList.contains("light")?"selected":""}>Açık</option></select></div><div class="setting"><span>Kelime uzunluğu</span><select onchange="length=Number(this.value);startGame();closeModal()">${[3,4,5,6,7].map(n=>`<option value="${n}" ${n===length?"selected":""}>${n} harf</option>`).join("")}</select></div><div class="setting"><span>Oyun modu</span><select onchange="setMode(this.value);closeModal()"><option value="daily" ${mode==="daily"?"selected":""}>Günlük</option><option value="unlimited" ${mode==="unlimited"?"selected":""}>Sınırsız</option></select></div><h3 style="margin:18px 0 5px;font-size:15px">Oyuna Özel Bannerlar</h3><p style="margin:0">Oyun ekranında görünecek bannerını seç.</p><div class="banner-options">${Object.entries(BANNERS).map(([id,b])=>`<button class="banner-option ${activeBanner===id?"selected":""}" data-banner="${id}" onclick="setBanner('${id}')"><div class="mini ${b.className}">${b.title}</div><small>${b.name} ${activeBanner===id?"✓":""}</small></button>`).join("")}</div><p>Banner tercihin bu cihazda saklanır.</p><div style="margin-top:20px;padding-top:15px;border-top:1px solid var(--border)">
+ <h3 style="font-size:15px;margin:0 0 5px">Gizli Kod Girişi</h3>
+ <p style="margin:0 0 10px">WORDLE TR için özel kodları buradan etkinleştir.</p>
+ <div style="display:flex;gap:7px">
+  <input id="secretCode" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Kodu gir..." style="min-width:0;flex:1;background:var(--tile);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:10px">
+  <button class="primary" style="flex:0 0 auto" onclick="redeemSecretCode()">Aktifleştir</button>
+ </div>
+ <small style="display:block;color:var(--muted);margin-top:7px">İpucu: Gizli bir dünya seni bekliyor.</small>
+</div>`;$("modalActions").innerHTML=`<button class="secondary" onclick="resetStats()">İstatistikleri sıfırla</button><button class="primary" onclick="closeModal()">Kapat</button>`}
+ $("modal").classList.add("show");
+}
+function setTheme(v){document.body.classList.toggle("light",v==="light");localStorage.setItem("wordleTheme",v)}
+function resetStats(){if(!confirm("Tüm istatistikler sıfırlansın mı?"))return;stats={played:0,won:0,streak:0,best:0,distribution:{}};saveStats();closeModal();showToast("İstatistikler sıfırlandı.")}
+
+// --- Secret bonus: an original retro isometric block sandbox ---
+let blockWorld=[],player={x:8,y:8},selectedBlock='grass',buildMode='place',blockCanvas,blockCtx;
+const blockColors={grass:{top:'#78a94d',left:'#527c39',right:'#679344},stone:{top:'#a7adb2',left:'#707981',right:'#899198'},wood:{top:'#b9824b',left:'#76502f',right:'#95653b'},brick:{top:'#c66c55',left:'#874536',right:'#a95543'}};
+function redeemSecretCode(){
+ const field=$('secretCode');const code=(field?.value||'').trim().toLowerCase();
+ if(code==='hack1'){closeModal();openClassic();if(field)field.value='';showToast('Gizli dünya açıldı!');}
+ else showToast('Kod geçersiz.');
+}
+function openClassic(){
+ const el=$('classicGame');el.classList.add('open');document.body.style.overflow='hidden';
+ blockCanvas=$('blockCanvas');blockCtx=blockCanvas.getContext('2d');
+ if(!blockWorld.length)resetBlockWorld();resizeBlockCanvas();drawBlockWorld();
+}
+function closeClassic(){$('classicGame').classList.remove('open');document.body.style.overflow='';}
+function resizeBlockCanvas(){
+ if(!blockCanvas)return;
+ const rect=blockCanvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+ blockCanvas.width=Math.max(1,Math.floor(rect.width*dpr));blockCanvas.height=Math.max(1,Math.floor(rect.height*dpr));
+ blockCtx.setTransform(dpr,0,0,dpr,0,0);drawBlockWorld();
+}
+function resetBlockWorld(){
+ blockWorld=Array.from({length:18},(_,y)=>Array.from({length:18},(_,x)=>{
+  const r=(x*17+y*31+x*y*7)%29;
+  if((x===4&&y===5)||(x===13&&y===11))return 'wood';
+  return r===0?'stone':'grass';
+ }));
+ player={x:8,y:8};drawBlockWorld();
+}
+function setBuildMode(mode){
+ buildMode=mode;
+ $('modePlace').classList.toggle('active',mode==='place');$('modeBreak').classList.toggle('active',mode==='break');
+ $('cgStatus').textContent=mode==='place'?'Seçili bloğu haritaya yerleştir.':'Bir bloğa dokunarak onu kaldır.';
+}
+function selectBlock(type,button){
+ selectedBlock=type;document.querySelectorAll('[data-block]').forEach(b=>b.classList.toggle('active',b.dataset.block===type));
+ $('cgStatus').textContent=({grass:'Çimen',stone:'Taş',wood:'Odun',brick:'Tuğla'})[type]+' seçildi.';
+}
+function movePlayer(dx,dy){
+ player.x=Math.max(0,Math.min(17,player.x+dx));player.y=Math.max(0,Math.min(17,player.y+dy));drawBlockWorld();
+}
+function isoPoint(x,y,ox,oy,tw,th){return {x:ox+(x-y)*tw/2,y:oy+(x+y)*th/2};}
+function drawBlockWorld(){
+ if(!blockCanvas||!blockCtx)return;
+ const ctx=blockCtx,rect=blockCanvas.getBoundingClientRect(),w=rect.width||900,h=rect.height||520;
+ ctx.clearRect(0,0,w,h);
+ const tw=Math.min((w-35)/18,(h-55)/18*1.8,46),th=tw*.5,ox=w/2,oy=20;
+ // soft clouds and a distant horizon
+ ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.arc(w*.18,h*.16,22,0,Math.PI*2);ctx.arc(w*.21,h*.15,29,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(w*.78,h*.22,25,0,Math.PI*2);ctx.arc(w*.81,h*.21,34,0,Math.PI*2);ctx.fill();
+ for(let sum=0;sum<=34;sum++){
+  for(let x=Math.max(0,sum-17);x<=Math.min(17,sum);x++){
+   const y=sum-x,p=isoPoint(x,y,ox,oy,tw,th),type=blockWorld[y]?.[x]||'grass',c=blockColors[type]||blockColors.grass;
+   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+tw/2,p.y+th/2);ctx.lineTo(p.x,p.y+th);ctx.lineTo(p.x-tw/2,p.y+th/2);ctx.closePath();ctx.fillStyle=c.top;ctx.fill();ctx.strokeStyle='#35513a55';ctx.lineWidth=1;ctx.stroke();
+   if(type!=='grass'){
+    ctx.beginPath();ctx.moveTo(p.x-tw/2,p.y+th/2);ctx.lineTo(p.x,p.y+th);ctx.lineTo(p.x,p.y+th+8);ctx.lineTo(p.x-tw/2,p.y+th/2+8);ctx.closePath();ctx.fillStyle=c.left;ctx.fill();
+    ctx.beginPath();ctx.moveTo(p.x,p.y+th);ctx.lineTo(p.x+tw/2,p.y+th/2);ctx.lineTo(p.x+tw/2,p.y+th/2+8);ctx.lineTo(p.x,p.y+th+8);ctx.closePath();ctx.fillStyle=c.right;ctx.fill();
+   }
+   if(type==='wood'){
+    ctx.fillStyle='#e0b27a';ctx.fillRect(p.x-3,p.y+th/2-4,6,7);
+   }
+  }
+ }
+ const pp=isoPoint(player.x,player.y,ox,oy,tw,th);
+ ctx.fillStyle='#203b59';ctx.fillRect(pp.x-7,pp.y-17,14,17);
+ ctx.fillStyle='#f0c49a';ctx.fillRect(pp.x-6,pp.y-27,12,11);
+ ctx.fillStyle='#314f77';ctx.fillRect(pp.x-7,pp.y-7,5,7);ctx.fillRect(pp.x+2,pp.y-7,5,7);
+ ctx.strokeStyle='#ffffffaa';ctx.lineWidth=2;ctx.strokeRect(pp.x-tw*.32,pp.y-th*.15,tw*.64,th*.7);
+}
+function canvasCellFromEvent(e){
+ const r=blockCanvas.getBoundingClientRect(),tw=Math.min((r.width-35)/18,(r.height-55)/18*1.8,46),th=tw*.5,ox=r.width/2,oy=20;
+ const sx=e.clientX-r.left-ox,sy=e.clientY-r.top-oy;
+ const a=sy/th+sx/tw,b=sy/th-sx/tw;
+ return {x:Math.round(a),y:Math.round(b)};
+}
+function interactBlock(e){
+ const cell=canvasCellFromEvent(e),x=cell.x,y=cell.y;
+ if(x<0||y<0||x>=18||y>=18)return;
+ if(buildMode==='place'){blockWorld[y][x]=selectedBlock;$('cgStatus').textContent='Blok yerleştirildi.';}
+ else {blockWorld[y][x]='grass';$('cgStatus').textContent='Blok kaldırıldı.';}
+ drawBlockWorld();
+}
+window.addEventListener('resize',()=>{if($('classicGame')?.classList.contains('open'))resizeBlockCanvas();});
+document.addEventListener('keydown',e=>{
+ if(!$('classicGame')?.classList.contains('open'))return;
+ if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].includes(e.key)){e.preventDefault();const k=e.key.toLowerCase();if(k==='arrowup'||k==='w')movePlayer(0,-1);if(k==='arrowdown'||k==='s')movePlayer(0,1);if(k==='arrowleft'||k==='a')movePlayer(-1,0);if(k==='arrowright'||k==='d')movePlayer(1,0);}
+ if(e.key==='Escape')closeClassic();
+});
+document.addEventListener('contextmenu',e=>{if(e.target===$('blockCanvas'))e.preventDefault();});
+
+function closeModal(){$("modal").classList.remove("show")}
+$('blockCanvas').addEventListener('pointerdown',e=>{if(e.button===2)setBuildMode('break');interactBlock(e);});
+startGame();
+</script>
+</body>
+</html>
